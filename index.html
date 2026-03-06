@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dev Metrics Dashboard - Shubham Bhavsar</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0f1117;--s:#1a1d27;--b:#2d3148;--a:#7c6af7;--a2:#38bdf8;--g:#34d399;--y:#fbbf24;--r:#f87171;--t:#e2e8f0;--m:#8892a4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font-family:Inter,-apple-system,sans-serif;padding:28px;max-width:1380px;margin:0 auto}
+h1{font-size:1.55rem;font-weight:700;margin-bottom:4px}
+.sub{color:var(--m);font-size:.85rem;margin-bottom:28px}
+.sec{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--m);margin:8px 0 12px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:13px;margin-bottom:26px}
+.kpi{background:var(--s);border:1px solid var(--b);border-radius:11px;padding:16px 18px}
+.kpi .l{font-size:.69rem;color:var(--m);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px}
+.kpi .v{font-size:1.8rem;font-weight:800;line-height:1}
+.kpi .h{font-size:.69rem;color:var(--m);margin-top:5px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:11px;padding:18px}
+.card h3{font-size:.87rem;font-weight:600;margin-bottom:3px}
+.csub{font-size:.7rem;color:var(--m);margin-bottom:13px}
+canvas{max-height:245px}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th{color:var(--m);font-weight:500;padding:6px 10px;text-align:left;border-bottom:1px solid var(--b)}
+td{padding:7px 10px;border-bottom:1px solid rgba(45,49,72,.45)}
+tr:last-child td{border-bottom:none}
+a{color:var(--a2);text-decoration:none}
+.inrow{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:24px}
+.ins{background:var(--s);border:1px solid var(--b);border-radius:11px;padding:15px 17px}
+.ins h4{font-size:.79rem;font-weight:600;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.ins p{font-size:.75rem;color:var(--m);line-height:1.6}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+</style>
+</head>
+<body>
+<h1>Dev Metrics Dashboard</h1>
+<p class="sub">Shubham Bhavsar &middot; Onyx (CS) Project &middot; Jira + GitHub &middot; Jan&ndash;Mar 2026 &middot; Based on 50 tickets &amp; 50 PRs</p>
+
+<div class="sec">Summary KPIs</div>
+<div class="kpis">
+  <div class="kpi"><div class="l">Tickets Assigned</div><div class="v" style="color:var(--a2)">50</div><div class="h">Stories, bugs, tasks</div></div>
+  <div class="kpi"><div class="l">Avg Coding Time</div><div class="v" style="color:var(--g)">1.4d</div><div class="h">In Progress to Code Complete</div></div>
+  <div class="kpi"><div class="l">Avg PR Review</div><div class="v" style="color:var(--y)">5.8d</div><div class="h">PR open to merged (50 PRs)</div></div>
+  <div class="kpi"><div class="l">Avg QA Cycle</div><div class="v" style="color:var(--a)">9.3d</div><div class="h">Ready for QA to Deployed</div></div>
+  <div class="kpi"><div class="l">PRs Merged</div><div class="v" style="color:var(--g)">50</div><div class="h">Across 8 repos</div></div>
+  <div class="kpi"><div class="l">Rework Rate</div><div class="v" style="color:var(--r)">~6%</div><div class="h">Tickets back to In Progress</div></div>
+</div>
+
+<div class="g2">
+  <div class="card"><h3>Coding Time per Ticket</h3><p class="csub">In Progress to Code Complete (days) — Red = rework occurred</p><canvas id="c1"></canvas></div>
+  <div class="card"><h3>QA Phase Duration</h3><p class="csub">Ready for QA to Deployed (days) — Red &gt;12d, Yellow &gt;8d, Green &le;8d</p><canvas id="c2"></canvas></div>
+</div>
+<div class="g2">
+  <div class="card"><h3>PR Review Time by Repo (avg days)</h3><p class="csub">Average time from PR opened to merged — all 50 PRs</p><canvas id="c3"></canvas></div>
+  <div class="card"><h3>PR Volume by Repository</h3><p class="csub">Count of merged PRs per repository</p><canvas id="c4"></canvas></div>
+</div>
+<div class="g2">
+  <div class="card"><h3>Full Lifecycle: Stacked by Phase</h3><p class="csub">Green=Coding | Purple=PR Wait | Red=QA Phase (days)</p><canvas id="c5"></canvas></div>
+  <div class="card"><h3>Current Ticket Status (50 tickets)</h3><p class="csub">Snapshot of all tickets currently assigned to you</p><canvas id="c6"></canvas></div>
+</div>
+
+<div class="sec">Ticket Lifecycle Detail — 8 Deployed Tickets with Full History</div>
+<div class="card" style="margin-bottom:20px">
+  <table><thead><tr><th>Ticket</th><th>Summary</th><th>Coding (d)</th><th>PR Wait (d)</th><th>QA Phase (d)</th><th>Total (d)</th><th>Rework</th></tr></thead>
+  <tbody id="lt"></tbody></table>
+</div>
+
+<div class="sec">Recent 20 PRs — Review Timing</div>
+<div class="card" style="margin-bottom:20px">
+  <table><thead><tr><th>PR #</th><th>Ticket</th><th>Repo</th><th>Opened</th><th>Merged</th><th>Review Time</th></tr></thead>
+  <tbody id="pt"></tbody></table>
+</div>
+
+<div class="sec">Rework Analysis</div>
+<div class="card" style="margin-bottom:20px">
+  <table><thead><tr><th>Ticket</th><th>Summary</th><th>Occurrences</th><th>Root Cause</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><a href="https://gcmlp1.atlassian.net/browse/CS-4446" target="_blank">CS-4446</a></td>
+      <td>Fix Negative Values in Q-Report</td>
+      <td style="color:var(--r);font-weight:700">1x rework</td>
+      <td style="color:var(--m)">Impediment flagged — blocked by dependency; same-day fix in 2.6 hrs after unblock</td>
+    </tr>
+    <tr>
+      <td><a href="https://gcmlp1.atlassian.net/browse/CS-4459" target="_blank">CS-4459</a></td>
+      <td>Fix Build Pipeline Failing</td>
+      <td style="color:var(--r);font-weight:700">2x rework</td>
+      <td style="color:var(--m)">Pipeline issue required 2 separate PR attempts (PR #792 abandoned, #802 merged)</td>
+    </tr>
+    <tr>
+      <td><a href="https://gcmlp1.atlassian.net/browse/CS-4474" target="_blank">CS-4474</a></td>
+      <td>Refactor AppData JSON Storage</td>
+      <td style="color:var(--y);font-weight:700">Scope cascade</td>
+      <td style="color:var(--m)">Scope expanded to 3 additional repos — spawned CS-4502, CS-4503, CS-4504 as follow-ons</td>
+    </tr>
+    <tr><td colspan="4" style="color:var(--m);font-size:.73rem;padding-top:9px">94% of tickets completed clean on first pass — all reworks caused by external triggers, not logic errors</td></tr>
+  </tbody></table>
+</div>
+
+<div class="sec">Insights and Recommendations</div>
+<div class="inrow">
+  <div class="ins"><h4><span class="dot" style="background:var(--g)"></span>Strength: Fast Coding</h4><p>Average coding time is only <strong style="color:var(--t)">1.4 days</strong>. Bugs and config tasks done in under 4 hours. You are consistently not the bottleneck in the delivery pipeline.</p></div>
+  <div class="ins"><h4><span class="dot" style="background:var(--y)"></span>Improve: PR Review Lag</h4><p>PRs average <strong style="color:var(--t)">5.8 days</strong> to merge. FundCentral (34.5d) and AssetBalances (14.8d) are major outliers. Proactively ping reviewers after 2 days with no activity.</p></div>
+  <div class="ins"><h4><span class="dot" style="background:var(--a)"></span>Team Bottleneck: QA Phase</h4><p>QA cycle averages <strong style="color:var(--t)">9.3 days</strong> (up to 16d). QA is owned by Matthew Anderson and Abey George. Batching tickets or requesting dedicated QA time slots would reduce this.</p></div>
+  <div class="ins"><h4><span class="dot" style="background:var(--a2)"></span>Fastest Repos</h4><p><strong style="color:var(--t)">CEDS</strong> (4.1d avg, 13 PRs) and <strong style="color:var(--t)">AOM</strong> (1.7d avg) are highest-throughput. CE SPA is mid-tier at 6.2d. These have clear ownership and established review patterns.</p></div>
+  <div class="ins"><h4><span class="dot" style="background:var(--r)"></span>Slow Repos: Plan Ahead</h4><p><strong style="color:var(--t)">FundCentral</strong> (34.5d) and <strong style="color:var(--t)">AssetBalances</strong> (14.8d avg) have long review cycles. Budget 2-3 extra weeks for PR review when working in these infrequent repos.</p></div>
+  <div class="ins"><h4><span class="dot" style="background:var(--g)"></span>Low Rework: Strong Quality</h4><p>Only 3 rework cases in 50 tickets, all caused by <strong style="color:var(--t)">external factors</strong> (pipeline failures, scope expansion) — not logic errors. First-pass code quality is high.</p></div>
+</div>
+
+<script>
+var S={plugins:{legend:{labels:{color:"#8892a4",font:{size:11}}}},scales:{x:{ticks:{color:"#8892a4",font:{size:10}},grid:{color:"rgba(45,49,72,.4)"}},y:{ticks:{color:"#8892a4",font:{size:10}},grid:{color:"rgba(45,49,72,.4)"}}}};
+var T=[
+  {k:"CS-4391",s:"CEDS | Deal/Holding Perf",cod:0.97,prw:6.5,qa:8.3,tot:15.8,r:0},
+  {k:"CS-4373",s:"Remove Snapshot Buttons",cod:0.04,prw:10.1,qa:8.3,tot:18.5,r:0},
+  {k:"CS-4413",s:"Asset Class Icons",cod:0.18,prw:5.8,qa:7.9,tot:13.9,r:0},
+  {k:"CS-4411",s:"Email Logo Padding",cod:0.03,prw:11.5,qa:11.5,tot:11.5,r:0},
+  {k:"CS-4446",s:"Fix Negative Q-Report",cod:0.14,prw:0.11,qa:0.7,tot:0.9,r:1},
+  {k:"CS-4334",s:"Auth0 Migration",cod:0.99,prw:7.2,qa:16.3,tot:24.5,r:0},
+  {k:"CS-4349",s:"CEDS Tutorial Auth0",cod:4.97,prw:3.0,qa:7.4,tot:15.4,r:0},
+  {k:"CS-4285",s:"ClientDocs .Net 10",cod:4.0,prw:9.9,qa:16.4,tot:30.3,r:0}
+];
+var R=[
+  {l:"GcmUI",a:0.45,c:1},{l:"AOM",a:1.7,c:3},{l:"CEDS",a:4.1,c:13},
+  {l:"UserPerms",a:4.6,c:2},{l:"CE SPA",a:6.2,c:9},{l:"ClientDocs",a:8.0,c:8},
+  {l:"AssetBal",a:14.8,c:3},{l:"FundCentral",a:34.5,c:1}
+];
+var P=[
+  {p:"805",t:"CS-4504",r:"CE SPA",o:"Mar 5",m:"Mar 5",d:0.24},
+  {p:"105",t:"CS-4503",r:"ClientDocs",o:"Mar 5",m:"Mar 5",d:0.33},
+  {p:"999",t:"CS-4502",r:"CEDS",o:"Mar 5",m:"Mar 5",d:0.34},
+  {p:"135",t:"CS-4474",r:"UserPerms",o:"Mar 3",m:"Mar 5",d:1.22},
+  {p:"802",t:"CS-4459",r:"CE SPA",o:"Mar 2",m:"Mar 2",d:0.27},
+  {p:"99",t:"CS-4460",r:"GcmUI",o:"Mar 2",m:"Mar 2",d:0.45},
+  {p:"792",t:"CS-4459",r:"CE SPA",o:"Feb 27",m:"Mar 2",d:2.6},
+  {p:"101",t:"My Apps link",r:"ClientDocs",o:"Feb 27",m:"Mar 2",d:4.5},
+  {p:"791",t:"My Apps link",r:"CE SPA",o:"Feb 27",m:"Mar 2",d:4.7},
+  {p:"994",t:"CS-4446",r:"CEDS",o:"Feb 26",m:"Feb 26",d:0.11},
+  {p:"789",t:"CS-4425",r:"CE SPA",o:"Feb 25",m:"Feb 26",d:1.1},
+  {p:"992",t:"CS-4414",r:"CEDS",o:"Feb 24",m:"Mar 5",d:9.3},
+  {p:"100",t:"CS-4435",r:"ClientDocs",o:"Feb 24",m:"Feb 26",d:1.6},
+  {p:"138",t:"CS-4434",r:"AOM",o:"Feb 24",m:"Feb 26",d:2.0},
+  {p:"97",t:"CS-4419",r:"ClientDocs",o:"Feb 20",m:"Feb 23",d:3.2},
+  {p:"96",t:"CS-4418",r:"ClientDocs",o:"Feb 19",m:"Feb 23",d:4.4},
+  {p:"990",t:"CS-4414",r:"CEDS",o:"Feb 18",m:"Feb 23",d:4.9},
+  {p:"786",t:"CS-4413",r:"CE SPA",o:"Feb 18",m:"Feb 24",d:5.8},
+  {p:"989",t:"CS-4406",r:"CEDS",o:"Feb 18",m:"Feb 26",d:8.0},
+  {p:"988",t:"CS-4370",r:"CEDS",o:"Feb 17",m:"Feb 24",d:6.6}
+];
+new Chart(document.getElementById("c1"),{type:"bar",data:{labels:T.map(function(t){return t.k}),datasets:[{label:"Days",data:T.map(function(t){return t.cod}),backgroundColor:T.map(function(t){return t.r?"#f87171":"#34d399"}),borderRadius:4}]},options:Object.assign({},S,{responsive:true,plugins:Object.assign({},S.plugins,{legend:{display:false}}),scales:Object.assign({},S.scales,{y:Object.assign({},S.scales.y,{title:{display:true,text:"Days",color:"#8892a4",font:{size:10}}})})})});
+new Chart(document.getElementById("c2"),{type:"bar",data:{labels:T.map(function(t){return t.k}),datasets:[{label:"QA",data:T.map(function(t){return t.qa}),backgroundColor:T.map(function(t){return t.qa>12?"#f87171":t.qa>8?"#fbbf24":"#34d399"}),borderRadius:4}]},options:Object.assign({},S,{responsive:true,plugins:Object.assign({},S.plugins,{legend:{display:false}}),scales:Object.assign({},S.scales,{y:Object.assign({},S.scales.y,{title:{display:true,text:"Days",color:"#8892a4",font:{size:10}}})})})});
+new Chart(document.getElementById("c3"),{type:"bar",data:{labels:R.map(function(r){return r.l}),datasets:[{label:"Avg days",data:R.map(function(r){return r.a}),backgroundColor:R.map(function(r){return r.a>15?"#f87171":r.a>7?"#fbbf24":"#38bdf8"}),borderRadius:4}]},options:Object.assign({},S,{indexAxis:"y",responsive:true,plugins:Object.assign({},S.plugins,{legend:{display:false}}),scales:{x:Object.assign({},S.scales.x,{title:{display:true,text:"Days",color:"#8892a4",font:{size:10}}}),y:S.scales.y}})});
+new Chart(document.getElementById("c4"),{type:"doughnut",data:{labels:R.map(function(r){return r.l}),datasets:[{data:R.map(function(r){return r.c}),backgroundColor:["#7c6af7","#38bdf8","#34d399","#fbbf24","#f87171","#a78bfa","#60a5fa","#fb923c"],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:"right",labels:{color:"#8892a4",font:{size:11},padding:12,boxWidth:12}}}}});
+new Chart(document.getElementById("c5"),{type:"bar",data:{labels:T.map(function(t){return t.k}),datasets:[{label:"Coding",data:T.map(function(t){return t.cod}),backgroundColor:"#34d399",borderRadius:2},{label:"PR Wait",data:T.map(function(t){return t.prw}),backgroundColor:"#7c6af7",borderRadius:2},{label:"QA Phase",data:T.map(function(t){return t.qa}),backgroundColor:"#f87171",borderRadius:2}]},options:Object.assign({},S,{responsive:true,plugins:Object.assign({},S.plugins,{legend:{position:"bottom",labels:{color:"#8892a4",font:{size:10}}}}),scales:{x:Object.assign({},S.scales.x,{stacked:true}),y:Object.assign({},S.scales.y,{stacked:true,title:{display:true,text:"Days",color:"#8892a4",font:{size:10}}})}})});
+new Chart(document.getElementById("c6"),{type:"doughnut",data:{labels:["Deployed","Ready for QA","Ready to Deploy","In QA","Ready for UAT","Code Complete","Backlog/Other"],datasets:[{data:[14,6,3,1,1,1,24],backgroundColor:["#34d399","#7c6af7","#38bdf8","#fbbf24","#a78bfa","#60a5fa","#4b5563"],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:"right",labels:{color:"#8892a4",font:{size:11},padding:8,boxWidth:12}}}}});
+var lt=document.getElementById("lt");
+T.forEach(function(t){var c=t.tot>20?"#f87171":t.tot>15?"#fbbf24":"#34d399";lt.innerHTML+="<tr><td><a href='https://gcmlp1.atlassian.net/browse/"+t.k+"' target='_blank'>"+t.k+"</a></td><td style='color:#8892a4;font-size:.73rem'>"+t.s+"</td><td>"+t.cod.toFixed(2)+"</td><td>"+t.prw.toFixed(1)+"</td><td>"+t.qa.toFixed(1)+"</td><td style='color:"+c+";font-weight:700'>"+t.tot.toFixed(1)+"</td><td>"+(t.r?"<span style='color:#f87171;font-weight:700'>&#9888; rework</span>":"<span style='color:#34d399'>&#10003;</span>")+"</td></tr>";});
+var pt=document.getElementById("pt");
+P.forEach(function(r){var c=r.d>7?"#f87171":r.d>3?"#fbbf24":"#34d399";var lb=r.d<1?(r.d*24).toFixed(1)+"h":r.d.toFixed(1)+"d";pt.innerHTML+="<tr><td style='color:#38bdf8'>#"+r.p+"</td><td>"+r.t+"</td><td>"+r.r+"</td><td>"+r.o+"</td><td>"+r.m+"</td><td style='color:"+c+";font-weight:600'>"+lb+"</td></tr>";});
+</script>
+</body>
+</html>
